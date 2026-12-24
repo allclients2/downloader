@@ -137,8 +137,8 @@ be stored side by side.
 ### Downloading
 
 ```text
-usage: amzdl [-h] [--version] [--account ACCOUNT] [--output OUTPUT] [-v] [--quality TIER] [--wvd-path WVD_PATH]
-               [--metadata-concurrency N]
+usage: amzdl [-h] [--version] [--account ACCOUNT] [--output OUTPUT] [-v] [--quality TIER] [--device-path PATH]
+               [--force] [--metadata-concurrency N]
                INPUT
 ```
 
@@ -148,7 +148,8 @@ usage: amzdl [-h] [--version] [--account ACCOUNT] [--output OUTPUT] [-v] [--qual
 | `--output OUTPUT` | Directory to save files into (default: config `default_output`) |
 | `--quality TIER` | Quality tier — linear ceiling (`LD`/`SD`/`HD`/`UHD` or a sub-tier) or a spatial tier; see [Quality tiers](#quality-tiers) (default: config `default_quality`) |
 | `--account ACCOUNT` | Which stored account to use — customer id, name, or country code |
-| `--wvd-path WVD_PATH` | Path to a Widevine device file to use instead of the built-in one |
+| `--device-path PATH` | Path to a `.wvd` (Widevine) or `.prd` (PlayReady) device file to use instead of the built-in one (alias: `--wvd-path`) |
+| `--force` | Re-download and overwrite files that already exist |
 | `--metadata-concurrency N` | How many album-metadata lookups to run at once when expanding an artist/playlist/batch (default: config `default_metadata_concurrency`) |
 | `-v`, `--verbose` | Verbose logging + plain (non-animated) progress output |
 | `--version` | Print the version and exit |
@@ -196,8 +197,8 @@ amzdl search x --type track --search-limit 10
 ```
 
 `--search-limit` caps how many hits are shown (default: config `default_search_limit`).
-The download flags above (`--account` / `--output` / `--quality` / `--wvd-path` /
-`--metadata-concurrency`) apply to the picked result.
+The download flags above (`--account` / `--output` / `--quality` / `--device-path` /
+`--force` / `--metadata-concurrency`) apply to the picked result.
 
 ### Managing accounts
 
@@ -265,7 +266,9 @@ containing:
 
 - **`config.json`** — defaults plus the account registry:
   - `default_quality`, `default_output` — the per-run defaults the matching flags override
-  - `default_wvd_path` — an optional Widevine device file to use instead of the built-in one (`--wvd-path`)
+  - `default_device_path` — an optional `.wvd` or `.prd` device file to use instead of the built-in one (`--device-path`)
+  - `library_paths` — extra folders, laid out like the output, to check for existing files before downloading (default `[]`)
+  - `folder_template`, `file_template`, `multi_disc_file_template` — output naming, e.g. `{album_artist}/{album}` and `{disc} - {track} {title}` (the defaults)
   - `default_concurrency` — how many tracks download at once (default 5)
   - `default_metadata_concurrency` — how many album-metadata lookups run at once when expanding an artist/playlist/batch (default 10; `--metadata-concurrency`)
   - `default_search_limit` — how many `search` hits to show (default 8; `--search-limit`)
@@ -275,7 +278,7 @@ containing:
 - **`credentials.bin`** — pickled per-account credentials (kept in sync with the
   `accounts` table on every login/refresh)
 
-CLI flags (`--output` / `--quality` / `--wvd-path` / `--metadata-concurrency` /
+CLI flags (`--output` / `--quality` / `--device-path` / `--metadata-concurrency` /
 `--search-limit`) override the matching config defaults for a single run; with no
 flag, the config value is used. Missing keys in an existing `config.json` are
 backfilled automatically.
@@ -320,7 +323,7 @@ subclass at `src/amzdl/api/amzn_api.py`. Pull upstream fixes with
 
 | Symptom | Likely cause / fix |
 |---|---|
-| `Failed to get license: 400 … DEVICE_NOT_ELIGIBLE` (`ForbiddenException`) | The built-in Widevine device is invalid or has been revoked — Amazon won't issue a license to it. Provision a fresh, eligible Widevine device file and point `--wvd-path` / `default_wvd_path` at it. |
+| `Failed to get license: 400 … DEVICE_NOT_ELIGIBLE` (`ForbiddenException`) | The device is invalid or has been revoked — Amazon won't issue a license to it. Provision a fresh, eligible `.wvd` or `.prd` device file and point `--device-path` / `default_device_path` at it. |
 | `ImportError` for `amazonmusic` | Submodule not fetched — run `git submodule update --init --recursive`. |
 | `amzdl: command not found` | The project isn't installed in the active environment — run `uv sync` (and activate `.venv`), or `uv tool install --from . amzdl` to put it on your `PATH`. |
 
